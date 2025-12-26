@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chaos to Clarity | Operational Intelligence</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 0; }
+        
+        /* Navigation System */
+        nav { background: #1e293b; padding: 1rem 2rem; display: flex; gap: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        nav a { color: white; text-decoration: none; font-weight: 500; cursor: pointer; padding: 5px 10px; border-radius: 4px; }
+        nav a:hover { background: #334155; }
+        nav a.active { background: var(--primary); }
+
+        .container { max-width: 900px; margin: 40px auto; padding: 0 20px; }
+        .view { display: none; animation: fadeIn 0.3s ease; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* UI Components */
+        .card { background: var(--card); padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        textarea { width: 100%; height: 120px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; box-sizing: border-box; resize: vertical; }
+        button { background: var(--primary); color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: 600; margin-top: 10px; }
+        
+        /* Data Table & Insights */
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #e2e8f0; }
+        .severity-high { color: #dc2626; font-weight: bold; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        .stat-box { background: #eff6ff; padding: 20px; border-radius: 8px; text-align: center; border: 1px solid #dbeafe; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a onclick="showView('inputView')" id="nav-inputView" class="active">Submit Input</a>
+    <a onclick="showView('explorerView')" id="nav-explorerView">Data Explorer</a>
+    <a onclick="showView('analyticsView')" id="nav-analyticsView">Analytics</a>
+</nav>
+
+<div class="container">
+    
+    <div id="inputView" class="view active">
+        <div class="card">
+            <h2>From Chaos to Clarity</h2>
+            <p>Paste unstructured logs, issues, or notes below. Our system will classify and organize them.</p>
+            <textarea id="inputText" placeholder="e.g., Motor overheating after 3 hours at Node A..."></textarea>
+            <button onclick="submitText()">Process Input</button>
+        </div>
+        <div id="quickResult"></div>
+    </div>
+
+    <div id="explorerView" class="view">
+        <div class="card">
+            <h2>Operational Logs</h2>
+            <div style="margin-bottom: 15px;">
+                <label>Filter by Category:</label>
+                <select id="categoryFilter" onchange="loadEntries()">
+                    <option value="">All Categories</option>
+                    <option value="Incident">Incident</option>
+                    <option value="Vendor Issue">Vendor Issue</option>
+                    <option value="QA Issue">QA Issue</option>
+                    <option value="Electrical">Electrical</option>
+                    <option value="Mechanical">Mechanical</option>
+                    <option value="Environmental">Environmental</option>
+                </select>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Raw Input</th>
+                        <th>Category</th>
+                        <th>Severity</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="entriesTable"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="analyticsView" class="view">
+        <h2>System Insights</h2>
+        <div class="stats-grid" id="statsContainer">
+            </div>
+        <div class="card" style="margin-top: 20px;">
+            <h3>Volume Trends</h3>
+            <div id="trendsContainer">Loading trends...</div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const API_BASE = "https://chaos-to-clarity-backend.onrender.com/api";
+
+// View Navigation Logic
+function showView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+    
+    document.getElementById(viewId).classList.add('active');
+    document.getElementById('nav-' + viewId).classList.add('active');
+
+    if (viewId === 'explorerView') loadEntries();
+    if (viewId === 'analyticsView') loadAnalytics();
+}
+
+// POST: Accept unstructured input [cite: 11, 36]
+async function submitText() {
+    const text = document.getElementById("inputText").value.trim();
+    if (!text) return alert("Input cannot be empty");
+
+    try {
+        const response = await fetch(`${API_BASE}/input/`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text })
+        });
+        const data = await response.json();
+        
+        document.getElementById("quickResult").innerHTML = `
+            <div class="card" style="border-left: 5px solid var(--primary)">
+                <strong>Successfully Classified:</strong> ${data.category} (${data.severity})
+            </div>`;
+        document.getElementById("inputText").value = "";
+    } catch (err) { alert("Error processing input"); }
+}
+
+// GET: Retrieval and Filtering [cite: 42, 43]
+async function loadEntries() {
+    const cat = document.getElementById("categoryFilter").value;
+    const url = cat ? `${API_BASE}/entries/?category=${cat}` : `${API_BASE}/entries/`;
+    
+    try {
+        const response = await fetch(url);
+        const data = await response.json();
+        const tbody = document.getElementById("entriesTable");
+        tbody.innerHTML = data.map(entry => `
+            <tr>
+                <td>${entry.raw_text || "N/A"}</td>
+                <td><span class="tag">${entry.category}</span></td>
+                <td class="severity-${entry.severity?.toLowerCase()}">${entry.severity}</td>
+                <td>${new Date(entry.created_at).toLocaleDateString()}</td>
+            </tr>
+        `).join('');
+    } catch (err) { console.error(err); }
+}
+
+// GET: Analytics and Trends 
+async function loadAnalytics() {
+    try {
+        // Fetch Stats
+        const statsRes = await fetch(`${API_BASE}/stats/`);
+        const stats = await statsRes.json();
+        document.getElementById("statsContainer").innerHTML = stats.map(s => `
+            <div class="stat-box">
+                <h3>${s.count}</h3>
+                <p>${s.category}</p>
+            </div>
+        `).join('');
+
+        // Fetch Trends
+        const trendRes = await fetch(`${API_BASE}/trends/`);
+        const trends = await trendRes.json();
+        document.getElementById("trendsContainer").innerHTML = trends.map(t => 
+            `<p><strong>${t.date}:</strong> ${t.count} entries</p>`
+        ).join('');
+    } catch (err) { console.error(err); }
+}
+</script>
+
+</body>
+</html>
