@@ -12,7 +12,8 @@ Browser (HTML + JS) -> REST API (Django + DRF) -> Classification Engine + Databa
 - JavaScript
 
 ### Hosting
-Frontend: Static (local / deployable on Netlify, Vercel, GitHub Pages)
+Frontend: https://siddhant753.github.io/chaos-to-clarity-frontend/
+Backend API: https://chaos-to-clarity-backend.onrender.com/api
 
 
 ## Features
@@ -65,6 +66,13 @@ Visual charts (Chart.js / D3)
 Export data as CSV
 Search and severity-based filtering
 Frontend deployment with CI/CD
+
+## Important Note (Backend Cold Start)
+The backend is deployed on Render (Free Tier). Due to this:
+The first request may take 30–60 seconds to respond.
+This is expected behavior caused by server cold starts.
+Subsequent requests will work normally and faster.
+If data does not load immediately, please wait a few seconds and refresh.
 
 ## Author
 Siddhant Rajdeep Chakre
